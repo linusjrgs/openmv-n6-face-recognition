@@ -1,0 +1,12 @@
+.env/
+archiv/
+eval/
+casia-webface/
+.ipynb_checkpoints/
+__pycache__/
+*.npy
+*.npz
+*.pt
+*.onnx
+!models/*.onnx
+untitled.txt
