@@ -80,7 +80,7 @@ training/           training notebook (PyTorch)
 docs/               figures
 ```
 
-## Hardware part (course project 1)
+## Hardware part 
 
 | Circuit | Pins | Parts |
 |---|---|---|
