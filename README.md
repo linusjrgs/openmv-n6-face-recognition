@@ -1,6 +1,6 @@
 # Face recognition on the OpenMV N6
 
-On-device face recognition with my own metric learning model, running on the NPU of the [OpenMV N6](https://openmv.io) camera. BlazeFace from the firmware finds the face. My network turns it into a 128-dimensional embedding, and the camera compares it with a small gallery of known people. Adding a new person needs no retraining.
+On-device face recognition with my own metric learning model, running on the NPU of the [OpenMV N6](https://openmv.io) camera. BlazeFace from the firmware finds the faces. My network turns each face into a 128-dimensional embedding, and the camera compares it with a small gallery of known people. Several faces are recognised at the same time, and adding a new person needs no retraining.
 
 I built this for the course *Practice in Embedded System Design* at the South China University of Technology (SCUT). The course also included a hardware part: an LED display, a speaker and an SPI NAND flash designed for the I/O headers of the N6.
 
@@ -15,20 +15,33 @@ I built this for the course *Practice in Embedded System Design* at the South Ch
 | Parameters / compute | 0.49 M / 98 M MACs |
 | Verification accuracy (300 unseen identities) | 0.854 (INT8), 0.852 (FP32) |
 | Embedding time on the NPU | ~10 ms |
-| Full pipeline on the camera | 28.7 fps per frame, 16–19 fps with the 3-second decision window |
+| Full pipeline on the camera | about 31 fps with one or two faces in the picture |
 
-In a live test with my own face in the gallery, my face scored 0.74 to 0.99 and other faces at most 0.69. The camera uses a threshold of 0.73.
+### Live tests
 
-![Live recognition](docs/live_stills.jpg)
+**Library, daylight.** With my own face in the gallery, my face scored 0.74 to 0.99 and other faces at most 0.69.
+
+![Live recognition in the library](docs/live_stills.jpg)
+
+**Dorm room, dark with backlight.** The camera starts with an empty gallery and shows "unknown". After pressing the button on the board it enrolls me, and from then on it recognises me.
+
+![Enrollment in the dorm](docs/dorm_enrollment.jpg)
+
+Several faces are tracked at the same time, and each one gets its own decision. Here I am recognised, while a face on my phone that is not in the gallery stays "unknown" (0.37 to 0.39).
+
+![Two faces at once](docs/two_faces.jpg)
+
+The faces shown on the phone are AI-generated images from [thispersondoesnotexist.com](https://thispersondoesnotexist.com), so no real person other than me appears in the tests.
 
 ## How it works
 
-1. **Detection.** BlazeFace runs on the NPU and returns a box for each face.
-2. **Crop.** The face is cut out with an extra margin and scaled to 112 × 112.
-3. **Embedding.** My network (INT8, NPU) produces a 128-dimensional vector.
-4. **Matching.** The camera averages the embeddings over three seconds and compares the mean with the gallery by cosine similarity. Above the threshold it shows the name, otherwise "unknown".
+1. **Detection.** BlazeFace runs on the NPU and returns a box for each face (up to three).
+2. **Tracking.** Each box is matched to the closest box of the previous frame, so every face keeps its own track. A track is dropped when its face is gone for 0.5 s.
+3. **Crop.** The face is cut out with a small margin and scaled to 112 × 112.
+4. **Embedding.** My network (INT8, NPU) produces a 128-dimensional vector, about 10 ms per face.
+5. **Matching.** Each track averages its embeddings over one second and compares the mean with the gallery by cosine similarity. A name is shown only if the best match is above 0.8 and at least 0.05 better than the second best, otherwise "unknown".
 
-To enroll a person, the camera averages 800 frames while the person moves the head and stores the result as JSON in `/flash`.
+To enroll a person, press the SW button on the board while only one face is in the picture. The camera averages 150 frames while the person moves the head and stores the result as JSON in `/flash`.
 
 ## Training
 
@@ -59,14 +72,13 @@ Tested with OpenMV firmware 5.0.1.
 ## Repository
 
 ```
+camera/face_cam.py  live recognition on the camera (MicroPython)
 camera/npu_tests/   building-block tests that found the NPU crash
 models/             final model (FP32 and INT8 ONNX)
 pc_demo/            webcam demo on the PC with the INT8 model
 training/           training notebook (PyTorch)
 docs/               figures
 ```
-
-The camera script for the live recognition follows soon.
 
 ## Hardware part (course project 1)
 
@@ -82,8 +94,8 @@ The camera script for the live recognition follows soon.
 
 - No liveness detection: a photo of an enrolled person on a phone screen is accepted.
 - Enrolling from a phone screen works worse than enrolling live.
-- One face per frame.
-- The live test only included a few people.
+- With only one person in the gallery, a similar-looking face can get above the threshold, because there is no second match to compare with.
+- The live tests only included a few people.
 
 ## License
 
