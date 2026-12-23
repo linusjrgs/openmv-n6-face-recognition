@@ -15,15 +15,15 @@ I built this for the course *Practice in Embedded System Design* at the South Ch
 | Parameters / compute | 0.49 M / 98 M MACs |
 | Verification accuracy (300 unseen identities) | 0.854 (INT8), 0.852 (FP32) |
 | Embedding time on the NPU | ~10 ms |
-| Full pipeline on the camera | about 31 fps with one or two faces in the picture |
+| Full pipeline on the camera | about 31 fps on average |
 
 ### Live tests
 
-**Library, daylight.** With my own face in the gallery, my face scored 0.74 to 0.99 and other faces at most 0.69.
+**Library, daylight.** With only my face in the gallery and a threshold of 0.73, the camera decided for "Linus" with scores from 0.74 to 0.99, and the "unknown" decisions had scores up to 0.69. The photos on the phone are also me.
 
 ![Live recognition in the library](docs/live_stills.jpg)
 
-**Dorm room, dark with backlight.** The camera starts with an empty gallery and shows "unknown". After pressing the button on the board it enrolls me, and from then on it recognises me.
+**Dorm room, dark with backlight.** The camera starts with an empty gallery and shows "unknown". A timer starts the enrollment five seconds after the start of the script, and from then on the camera recognises me.
 
 ![Enrollment in the dorm](docs/dorm_enrollment.jpg)
 
@@ -31,7 +31,7 @@ Several faces are tracked at the same time, and each one gets its own decision. 
 
 ![Two faces at once](docs/two_faces.jpg)
 
-The faces shown on the phone are AI-generated images from [thispersondoesnotexist.com](https://thispersondoesnotexist.com), so no real person other than me appears in the tests.
+The other faces in the dorm test are AI-generated images from [thispersondoesnotexist.com](https://thispersondoesnotexist.com).
 
 ## How it works
 
@@ -41,7 +41,7 @@ The faces shown on the phone are AI-generated images from [thispersondoesnotexis
 4. **Embedding.** My network (INT8, NPU) produces a 128-dimensional vector, about 10 ms per face.
 5. **Matching.** Each track averages its embeddings over one second and compares the mean with the gallery by cosine similarity. A name is shown only if the best match is above 0.8 and at least 0.05 better than the second best, otherwise "unknown".
 
-To enroll a person, press the SW button on the board while only one face is in the picture. The camera averages 150 frames while the person moves the head and stores the result as JSON in `/flash`.
+To enroll a person, set `NAME` and `ENROLL = True` in `face_cam.py`. The enrollment starts five seconds after the start of the script and needs exactly one face in the picture (pressing the SW button on the board also starts it). The camera averages 150 frames while the person moves the head and stores the result as JSON in `/flash`.
 
 ## Training
 
